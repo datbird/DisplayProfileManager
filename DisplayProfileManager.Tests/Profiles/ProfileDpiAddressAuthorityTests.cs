@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using DisplayProfileManager.Audio;
 using DisplayProfileManager.Displays;
 using DisplayProfileManager.Displays.Models;
+using DisplayProfileManager.Pointer;
 using DisplayProfileManager.Profiles;
 using DisplayProfileManager.Profiles.Models;
 using DisplayProfileManager.Profiles.Persistence;
@@ -15,6 +16,7 @@ using DisplayProfileManager.Scripts;
 using DisplayProfileManager.Settings;
 using DisplayProfileManager.Settings.Persistence;
 using DisplayProfileManager.Tests.Helpers;
+using DisplayProfileManager.Vrr;
 using DisplayProfileManager.Wallpapers;
 
 namespace DisplayProfileManager.Tests.Profiles
@@ -245,6 +247,8 @@ namespace DisplayProfileManager.Tests.Profiles
                     runtime,
                     new WallpaperService(),
                     new AudioDeviceService(),
+                    new VrrService(),
+                    new MouseSettingsService(),
                     new ScriptRunner(scripts),
                     settings,
                     profiles.GetProfile,

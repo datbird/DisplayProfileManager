@@ -10,11 +10,13 @@ using DisplayProfileManager.Audio.Models;
 using DisplayProfileManager.Common;
 using DisplayProfileManager.Displays.Models;
 using DisplayProfileManager.Hotkeys.Models;
+using DisplayProfileManager.Pointer.Models;
 using DisplayProfileManager.Profiles.Models;
 using DisplayProfileManager.Profiles.Persistence;
 using DisplayProfileManager.Profiles.Policy;
 using DisplayProfileManager.Scripts.Models;
 using DisplayProfileManager.Settings;
+using DisplayProfileManager.Vrr.Models;
 using DisplayProfileManager.Wallpapers.Models;
 
 namespace DisplayProfileManager.Profiles
@@ -120,9 +122,17 @@ namespace DisplayProfileManager.Profiles
                     PlaybackDeviceName = sourceProfile.AudioSettings.PlaybackDeviceName,
                     DefaultCaptureDeviceId = sourceProfile.AudioSettings.DefaultCaptureDeviceId,
                     CaptureDeviceName = sourceProfile.AudioSettings.CaptureDeviceName,
+                    PlaybackHardwareId = sourceProfile.AudioSettings.PlaybackHardwareId,
+                    CaptureHardwareId = sourceProfile.AudioSettings.CaptureHardwareId,
                     ApplyPlaybackDevice = sourceProfile.AudioSettings.ApplyPlaybackDevice,
                     ApplyCaptureDevice = sourceProfile.AudioSettings.ApplyCaptureDevice
                 } : new AudioSetting(),
+                VrrSettings = sourceProfile.VrrSettings != null ? new VrrSetting
+                {
+                    Enabled = sourceProfile.VrrSettings.Enabled,
+                    Mode = sourceProfile.VrrSettings.Mode
+                } : new VrrSetting(),
+                MouseSettings = sourceProfile.MouseSettings?.Clone() ?? new MouseSetting(),
                 WallpaperSettings = sourceProfile.WallpaperSettings != null ? new WallpaperSettings
                 {
                     Enabled = sourceProfile.WallpaperSettings.Enabled,

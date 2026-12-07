@@ -6,6 +6,58 @@ For user-facing release notes, see the [GitHub Releases](https://github.com/exyt
 
 ---
 
+<a id="unreleased"></a>
+## [Unreleased]
+
+### feat — mouse profile setting
+
+- **Per-profile Windows mouse settings** — profiles gain an optional `mouseSettings` section with independent `Apply*` flags for pointer speed (1-20), Enhance pointer precision, vertical wheel lines, horizontal wheel characters (1-100), primary-button swap, double-click speed (200-900 ms, `GetDoubleClickTime` / `SPI_SETDOUBLECLICKTIME`), and mouse trails (0 for off, 2-16, `SPI_GETMOUSETRAILS` / `SPI_SETMOUSETRAILS`; 1 is normalized to 0). Values are applied through `SystemParametersInfo` with `SPIF_UPDATEINIFILE` after the audio stage. Only checked values that differ from the current Windows values are written (`MouseChangePlan`), and one `WM_SETTINGCHANGE` broadcast (`SendMessageTimeout`, `SMTO_ABORTIFHUNG`) runs off the apply path. Per-call `SPIF_SENDCHANGE` waited on every top-level window and cost about 2 s per switch. Failures set `ProfileApplyResult.MouseSuccess = false`.
+- **Pointer namespace** — the capability lives in `DisplayProfileManager.Pointer` because a `DisplayProfileManager.Mouse` namespace hides WPF's `System.Windows.Input.Mouse` inside the application namespace.
+
+### feat — profile editor and details
+
+- **Mouse section** — the editor adds a Mouse section (per-setting checkboxes and **Load** from current Windows values). The Details panel lists the checked mouse settings.
+- **Schema compatibility** — the member is optional and deserializes to disabled defaults through `RecoverOptionalProperty`; `CurrentSchemaVersion` is unchanged at 6, so builds without this section ignore it.
+
+### test — regression coverage
+
+- **Managed suite — 1,217 tests** — adds mouse apply ordering and warning coverage with a fake service, serialization round-trip, recovery, and working-copy coverage for the new member, double-click clamping and mouse-trail normalization coverage, and change-plan coverage (unchanged, clamped, and changed values).
+
+---
+
+<a id="unreleased"></a>
+## [Unreleased]
+
+### feat — variable refresh rate profile setting
+
+- **Vendor-neutral per-profile VRR mode** — profiles gain an optional `vrrSettings` section (`enabled`, `mode` = `Off` / `On` / `OnFullscreenOnly`, serialized as strings) that sets variable refresh rate for the whole PC. The capability lives in `DisplayProfileManager.Vrr`; `IVrrService` reports availability (detected technology, whether `OnFullscreenOnly` exists, current mode when readable) and applies a mode, and `VrrService` routes it to every vendor backend that finds a capable display.
+- **NVIDIA G-SYNC backend** — `Off`, `OnFullscreenOnly`, and `On` map to the NVIDIA Control Panel **Enable G-SYNC, G-SYNC Compatible** setting (`VRRREQUESTSTATE` 0, 1, 2). NVAPI is loaded at runtime from `nvapi64.dll`/`nvapi.dll` and DRS entry points are resolved through `nvapi_QueryInterface`. The mode writes the five settings the control panel changes together (`VRR_MODE`, `VRR_APP_OVERRIDE`, `VRRFEATUREINDICATOR`, `VRRREQUESTSTATE`, `REFRESH_RATE_OVERRIDE`) in three saves, then reloads and verifies them; switching between the two on modes keeps the existing per-feature values. Logic adapted from [GsyncStatusTrayToggle](https://github.com/Fr0stX76/GsyncStatusTrayToggle) by [@Fr0stX76](https://github.com/Fr0stX76) (MIT).
+- **On/off modeset handling** — turning G-SYNC on or off re-trains NVIDIA displays. The stage waits for NVIDIA monitor device interfaces to be removed and return (`CM_Register_Notification`), then reapplies the faster pre/post display snapshot when the modeset lowered the refresh rate.
+- **NVIDIA display capability** — `NvAPI_GPU_GetConnectedDisplayIds` and `NvAPI_Disp_GetVRRInfo` report whether any connected display can do VRR. When the driver cannot answer, the backend falls back to DRS availability so a working NVIDIA system is never hidden.
+- **NVIDIA only** — there is no AMD backend: AMD's ADLX SDK license does not allow its interface code in public source. Other vendors can be added as further `IVrrBackend` implementations, for example a separately compiled module.
+- **Apply ordering** — VRR runs before topology so the modeset settles before the layout is applied. Failures set `ProfileApplyResult.VrrSuccess = false` and appear as **Variable refresh rate** in the non-blocking warning summary. Writes use the user's token; on the validation system a non-elevated process could save the DRS store.
+
+### feat — profile editor and details
+
+- **Variable refresh rate section** — the editor adds one section (mode and the detected technology with the current mode). The **On, fullscreen only** item shows only when a backend supports it. The whole section is hidden when no backend finds a capable display, unless the edited profile already stores an enabled setting, so a stored value can still be turned off. The Details panel lists the stored mode.
+- **Schema compatibility** — `vrrSettings` is optional and deserializes to a disabled default through `RecoverOptionalProperty`. `CurrentSchemaVersion` is unchanged at 6; any schema bump is left to the maintainer.
+
+### test — regression coverage
+
+- **Managed suite — 1,219 tests** — adds G-SYNC plan and capability-fallback coverage, composite backend routing, apply ordering and warning coverage with fake services, and serialization round-trip, recovery, and working-copy coverage for the new member.
+
+### feat — audio device matching
+
+- **Device re-matching** — when a saved endpoint ID is no longer active (new USB port, hub change, driver reinstall), `AudioDeviceMatcher` looks for the device by port-independent hardware ID (`PKEY_AudioEndpoint` parent instance path minus its instance segment, e.g. `USB\VID_0909&PID_001C&MI_00`), then by exact endpoint name. A match is used only when it is unique; shared hardware is narrowed by name, and identical names are never guessed.
+- **Hardware ID capture** — `audioSettings` gains optional `playbackHardwareId` / `captureHardwareId`, filled when the profile is saved in the editor. Profiles without them fall back to name matching; `CurrentSchemaVersion` is unchanged at 6.
+- **Calmer results** — a device that is already the default is skipped. A saved device with no match is reported as `<name> not connected, skipped` in the notification instead of an Audio failure. `ApplyAudioSettings` returns `AudioApplyOutcome`.
+
+### test — regression coverage
+
+- **Matcher coverage** — ID, hardware, shared-hardware tie-break, name, ambiguous name, unplugged, hardware ID parsing, and the not-connected notice.
+
+---
+
 <a id="2.3.3"></a>
 ## [2.3.3] - 2026-10-31
 

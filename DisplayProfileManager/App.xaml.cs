@@ -15,6 +15,7 @@ using DisplayProfileManager.Displays.Events;
 using DisplayProfileManager.Hotkeys;
 using DisplayProfileManager.Hotkeys.Interop;
 using DisplayProfileManager.Integration;
+using DisplayProfileManager.Pointer;
 using DisplayProfileManager.Profiles;
 using DisplayProfileManager.Profiles.Models;
 using DisplayProfileManager.Profiles.Persistence;
@@ -25,6 +26,7 @@ using DisplayProfileManager.UI.Presentation;
 using DisplayProfileManager.UI.Themes;
 using DisplayProfileManager.UI.Tray;
 using DisplayProfileManager.UI.Windows;
+using DisplayProfileManager.Vrr;
 using DisplayProfileManager.Wallpapers;
 
 namespace DisplayProfileManager
@@ -54,6 +56,8 @@ namespace DisplayProfileManager
         private IScriptRunner _scriptRunner;
         private IWallpaperService _wallpaperService;
         private IAudioDeviceService _audioService;
+        private IVrrService _vrrService;
+        private IMouseSettingsService _mouseService;
         private IDisplayApplyAdapter _displayApplyAdapter;
         private DisplayEditorService _displayEditorService;
         private DisplayEventMonitor _displayEventMonitor;
@@ -366,7 +370,9 @@ namespace DisplayProfileManager
             _scriptLibrary = new ScriptLibrary(appData);
             _scriptRunner = new ScriptRunner(_scriptLibrary);
             _wallpaperService = new WallpaperService();
+            _vrrService = new VrrService();
             _audioService = new AudioDeviceService();
+            _mouseService = new MouseSettingsService();
             _displayApplyAdapter = new DisplayApplyAdapter(() => engineeringOverrides.ForceTopologyRecovery, displayEventOptions.TraceEnabled);
             _displayEditorService = new DisplayEditorService();
             if (displayEventOptions.EvidenceMode != DisplayEventEvidenceMode.Disabled)
@@ -396,6 +402,8 @@ namespace DisplayProfileManager
                 _displayApplyAdapter,
                 _wallpaperService,
                 _audioService,
+                _vrrService,
+                _mouseService,
                 _scriptRunner,
                 _settingsService,
                 _profileService.GetProfile,
@@ -423,6 +431,8 @@ namespace DisplayProfileManager
                 _displayEditorService,
                 _scriptLibrary,
                 _audioService,
+                _mouseService,
+                _vrrService,
                 _wallpaperService);
             _trayMenuController = new TrayMenuController(_profileService, _profileApplyService);
             _singleInstanceCoordinator = new SingleInstanceCoordinator();
@@ -644,7 +654,7 @@ namespace DisplayProfileManager
             double seconds = Math.Ceiling(e.DurationMilliseconds / 100.0) / 10.0;
             string elapsed = $"{seconds:0.#} {(seconds == 1 ? "second" : "seconds")}";
 
-            string message = ProfileApplyFormatter.AppendApplyWarnings($"{source} in {elapsed}", e.WarningSummary);
+            string message = ProfileApplyFormatter.AppendApplyNotices(ProfileApplyFormatter.AppendApplyWarnings($"{source} in {elapsed}", e.WarningSummary), e.NoticeSummary);
             var icon = string.IsNullOrEmpty(e.WarningSummary) ? TrayNotificationIcon.None : TrayNotificationIcon.Info;
             _trayIcon?.ShowNotification(e.Profile.Name, message, icon);
         }

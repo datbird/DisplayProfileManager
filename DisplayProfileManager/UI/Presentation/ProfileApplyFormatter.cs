@@ -15,17 +15,25 @@ namespace DisplayProfileManager.UI.Presentation
             }
 
             var failures = new List<string>();
+            if (!result.VrrSuccess) failures.Add("Variable refresh rate");
             if (!result.AdvancedColorSuccess) failures.Add("Advanced Color");
             if (!result.ColorProfileSuccess) failures.Add("Color Profile");
             if (!result.DpiChanged) failures.Add("DPI");
             if (!result.WallpaperSuccess) failures.Add("Wallpaper");
             if (!result.AudioSuccess) failures.Add("Audio");
+            if (!result.MouseSuccess) failures.Add("Mouse");
             if (!result.CurrentProfilePersisted) failures.Add("Current Profile Marker");
 
             return string.Join(", ", failures);
         }
 
         internal static string AppendApplyWarnings(string message, string warningSummary) => string.IsNullOrEmpty(warningSummary) ? message : $"{message} — {warningSummary} failed to apply";
+
+        // Informational, not a failure: "AT2020USB+ not connected, skipped"
+        internal static string GetApplyNoticeSummary(ProfileApplyResult result) =>
+            result?.AudioNotConnected is { Count: > 0 } missing ? $"{string.Join(", ", missing)} not connected, skipped" : string.Empty;
+
+        internal static string AppendApplyNotices(string message, string noticeSummary) => string.IsNullOrEmpty(noticeSummary) ? message : $"{message} — {noticeSummary}";
 
         internal static string GetApplySourceLabel(ApplySource source) => source switch
         {
@@ -45,12 +53,14 @@ namespace DisplayProfileManager.UI.Presentation
             string errorDetails =
                 $"Failed to apply profile '{profileName}'.\n" +
                 $"Some settings may not have been applied correctly.\n\n" +
+                $"Variable refresh rate: {result.VrrSuccess},\n" +
                 $"Display Layout: {result.DisplayConfigApplied},\n" +
                 $"Advanced Color: {result.AdvancedColorSuccess},\n" +
                 $"Color Profile: {result.ColorProfileSuccess},\n" +
                 $"DPI: {result.DpiChanged},\n" +
                 $"Wallpaper: {result.WallpaperSuccess},\n" +
-                $"Audio: {result.AudioSuccess}";
+                $"Audio: {result.AudioSuccess},\n" +
+                $"Mouse: {result.MouseSuccess}";
 
             return errorDetails;
         }

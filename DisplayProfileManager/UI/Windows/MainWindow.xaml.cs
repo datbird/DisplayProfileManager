@@ -695,6 +695,45 @@ namespace DisplayProfileManager.UI.Windows
                 ProfileDetailsPanel.Children.Add(audioPanel);
             }
 
+            // Mouse Section
+            if (profile.MouseSettings?.AppliesAny() == true)
+            {
+                ProfileDetailsPanel.Children.Add(new TextBlock
+                {
+                    Text = profile.MouseSettings.Enabled ? "Mouse" : "Mouse (Disabled)",
+                    Style = (Style)FindResource("PrimaryTextBlockStyle"),
+                    FontWeight = FontWeights.Medium,
+                    Margin = new Thickness(0, 8, 0, 8)
+                });
+                ProfileDetailsPanel.Children.Add(SetThemeResourceReference(new TextBlock
+                {
+                    Text = profile.MouseSettings.ToString(),
+                    Style = (Style)FindResource("PrimaryTextBlockStyle"),
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 0, 12)
+                }, TextBlock.ForegroundProperty, profile.MouseSettings.Enabled ? "SecondaryTextBrush" : "TertiaryTextBrush"));
+            }
+
+            // Variable Refresh Rate Section
+            if (profile.VrrSettings?.Enabled == true)
+            {
+                ProfileDetailsPanel.Children.Add(new TextBlock
+                {
+                    Text = "Variable refresh rate",
+                    Style = (Style)FindResource("PrimaryTextBlockStyle"),
+                    FontWeight = FontWeights.Medium,
+                    Margin = new Thickness(0, 8, 0, 8)
+                });
+                ProfileDetailsPanel.Children.Add(SetThemeResourceReference(new TextBlock
+                {
+                    Text = $"Mode: {profile.VrrSettings}",
+                    Style = (Style)FindResource("PrimaryTextBlockStyle"),
+                    FontSize = 12,
+                    Margin = new Thickness(0, 0, 0, 12)
+                }, TextBlock.ForegroundProperty, "SecondaryTextBrush"));
+            }
+
             // Script Section
             if (profile.ScriptSettings?.Scripts?.Count > 0)
             {
@@ -892,7 +931,9 @@ namespace DisplayProfileManager.UI.Windows
                             : $"{Math.Ceiling(applyWatch.Elapsed.TotalSeconds * 10) / 10:0.#}")} {(Math.Ceiling(applyWatch.Elapsed.TotalSeconds * 10) / 10 == 1 ? "second" : "seconds")}";
 
                         string warningSummary = ProfileApplyFormatter.GetApplyWarningSummary(applyResult);
-                        StatusTextBlock.Text = ProfileApplyFormatter.AppendApplyWarnings($"'{profile.Name}' applied in {elapsed}", warningSummary);
+                        StatusTextBlock.Text = ProfileApplyFormatter.AppendApplyNotices(
+                            ProfileApplyFormatter.AppendApplyWarnings($"'{profile.Name}' applied in {elapsed}", warningSummary),
+                            ProfileApplyFormatter.GetApplyNoticeSummary(applyResult));
                     }
                 }
                 catch (Exception ex)
@@ -1288,7 +1329,7 @@ namespace DisplayProfileManager.UI.Windows
                 if (!appliedFromThisWindow)
                 {
                     string status = $"'{e.Profile.Name}' {GetApplySource(e.Source)} in {(e.DurationMilliseconds / 1000.0):0.0} seconds";
-                    StatusTextBlock.Text = ProfileApplyFormatter.AppendApplyWarnings(status, e.WarningSummary);
+                    StatusTextBlock.Text = ProfileApplyFormatter.AppendApplyNotices(ProfileApplyFormatter.AppendApplyWarnings(status, e.WarningSummary), e.NoticeSummary);
                 }
             });
         }

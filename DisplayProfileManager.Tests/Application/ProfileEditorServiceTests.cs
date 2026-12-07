@@ -10,6 +10,8 @@ using DisplayProfileManager.Audio;
 using DisplayProfileManager.Audio.Models;
 using DisplayProfileManager.Displays;
 using DisplayProfileManager.Displays.Models;
+using DisplayProfileManager.Pointer;
+using DisplayProfileManager.Pointer.Models;
 using DisplayProfileManager.Profiles;
 using DisplayProfileManager.Profiles.Models;
 using DisplayProfileManager.Profiles.Persistence;
@@ -17,6 +19,8 @@ using DisplayProfileManager.Scripts;
 using DisplayProfileManager.Settings;
 using DisplayProfileManager.Settings.Models;
 using DisplayProfileManager.Settings.Persistence;
+using DisplayProfileManager.Vrr;
+using DisplayProfileManager.Vrr.Models;
 using DisplayProfileManager.Wallpapers;
 using DisplayProfileManager.Wallpapers.Models;
 
@@ -199,6 +203,8 @@ namespace DisplayProfileManager.Tests.Application
                     new DisplayEditorService(),
                     new ScriptLibrary(_tempFolder),
                     Audio,
+                    new FakeMouseSettingsService(),
+                    new FakeVrrService(),
                     Wallpaper);
             }
 
@@ -233,6 +239,18 @@ namespace DisplayProfileManager.Tests.Application
 
             public Task<AppSettings> LoadAsync() => Task.FromResult(new AppSettings());
             public Task<bool> SaveAsync(AppSettings settings) => Task.FromResult(true);
+        }
+
+        private sealed class FakeMouseSettingsService : IMouseSettingsService
+        {
+            public MouseSetting CaptureCurrent() => new();
+            public bool ApplyMouseSettings(MouseSetting settings) => true;
+        }
+
+        private sealed class FakeVrrService : IVrrService
+        {
+            public VrrCapability GetCapability() => VrrCapability.Unavailable;
+            public bool ApplyVrrSettings(VrrSetting settings) => true;
         }
 
         private sealed class FakeAudioDeviceService : IAudioDeviceService
@@ -279,7 +297,7 @@ namespace DisplayProfileManager.Tests.Application
 
             public bool SetDefaultPlaybackDevice(string deviceId) => true;
             public bool SetDefaultCaptureDevice(string deviceId) => true;
-            public bool ApplyAudioSettings(AudioSetting settings) => true;
+            public AudioApplyOutcome ApplyAudioSettings(AudioSetting settings) => new();
         }
 
         private sealed class FakeWallpaperService : IWallpaperService
